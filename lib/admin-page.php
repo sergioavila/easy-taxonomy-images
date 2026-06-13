@@ -1,7 +1,7 @@
 <div class="wrap">
-	<h2 class="eti-page-heading"><?php echo __('Easy Taxonomy Images', 'hb'); ?></h2>
+	<h2 class="eti-page-heading"><?php echo esc_html( __( 'Easy Taxonomy Images', 'hb' ) ); ?></h2>
 
-	<form method="post" action="<?php echo admin_url('admin.php?page=eti_easy_tax_images'); ?>">
+	<form method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>">
 	
 		<?php settings_fields( 'easy-tax-images-settings' ); ?>
 		
@@ -10,7 +10,7 @@
 			<div class="eti-field-wrap">
 				<div class="eti-single-field">
                     <h3>
-                        <?php echo __('Disable Featured Images for Following Taxonomies ', 'eti'); ?>
+                        <?php echo esc_html( __( 'Disable Featured Images for Following Taxonomies ', 'eti' ) ); ?>
                     </h3>
 					<?php
 						$options = get_option('eti_options');
@@ -22,13 +22,13 @@
 							<input 
 								type="checkbox"
                                 class="css-checkbox"
-                                id="css-checkbox-featured<?php echo $tax ?>"
-                                name="eti_options[excluded_taxonomies_featured][<?php echo $tax ?>]"
-								value="<?php echo $tax ?>" 
+                                id="css-checkbox-featured<?php echo esc_attr( $tax ); ?>"
+                                name="eti_options[excluded_taxonomies_featured][<?php echo esc_attr( $tax ); ?>]"
+								value="<?php echo esc_attr( $tax ); ?>" 
 								<?php checked(isset($options['excluded_taxonomies_featured'][$tax])); ?>
 							>
-                            <label class="css-label" for="css-checkbox-featured<?php echo $tax ?>">
-                                <?php echo $tax ?>
+                            <label class="css-label" for="css-checkbox-featured<?php echo esc_attr( $tax ); ?>">
+                                <?php echo esc_html( $tax ); ?>
                             </label>
 						<?php endforeach;
 					?>
@@ -36,7 +36,7 @@
 
                 <div class="eti-single-field">
                     <h3>
-                        <?php echo __('Disable Cover Images for Following Taxonomies ', 'eti'); ?>
+                        <?php echo esc_html( __( 'Disable Cover Images for Following Taxonomies ', 'eti' ) ); ?>
                     </h3>
                     <?php
                     $options = get_option('eti_options');
@@ -48,13 +48,13 @@
                         <input
                             type="checkbox"
                             class="css-checkbox"
-                            id="css-checkbox-cover<?php echo $tax ?>"
-                            name="eti_options[excluded_taxonomies_cover][<?php echo $tax ?>]"
-                            value="<?php echo $tax ?>"
+                            id="css-checkbox-cover<?php echo esc_attr( $tax ); ?>"
+                            name="eti_options[excluded_taxonomies_cover][<?php echo esc_attr( $tax ); ?>]"
+                            value="<?php echo esc_attr( $tax ); ?>"
                             <?php checked(isset($options['excluded_taxonomies_cover'][$tax])); ?>
                             >
-                        <label class="css-label" for="css-checkbox-cover<?php echo $tax ?>">
-                            <?php echo $tax ?>
+                        <label class="css-label" for="css-checkbox-cover<?php echo esc_attr( $tax ); ?>">
+                            <?php echo esc_html( $tax ); ?>
                         </label>
                     <?php endforeach;
                     ?>
@@ -63,15 +63,15 @@
                 <div class="eti-single-field eti-image-wrap">
                     <h3>
                         <?php
-                            _e('Default Feature Image Placeholder', 'eti');
+                            echo esc_html( __( 'Default Feature Image Placeholder', 'eti' ) );
                         ?>
                     </h3>
-                    <img class="eti_image" src="<?php echo isset($options['default_featured_image']) ? $options['default_featured_image'] : ''  ?>"/><br/>
-                    <input type="text" class="eti_image_url" name="eti_options[default_featured_image]" id="default_featured_image" value="<?php echo isset($options['default_featured_image']) ? $options['default_featured_image'] : ''  ?>" />
+                    <img class="eti_image" src="<?php echo esc_url( isset( $options['default_featured_image'] ) ? eti_sanitize_image_url( $options['default_featured_image'] ) : '' ); ?>"/><br/>
+                    <input type="text" class="eti_image_url" name="eti_options[default_featured_image]" id="default_featured_image" value="<?php echo esc_attr( isset( $options['default_featured_image'] ) ? eti_sanitize_image_url( $options['default_featured_image'] ) : '' ); ?>" />
                     <br/>
                     <button class="eti_upload_image button">
                         <?php
-                        _e('Add Default Featured Image', 'eti');
+                        echo esc_html( __( 'Add Default Featured Image', 'eti' ) );
                         ?>
                     </button>
                 </div>
@@ -79,15 +79,15 @@
                 <div class="eti-single-field eti-image-wrap">
                     <h3>
                         <?php
-                        _e('Default Cover Image Placeholder', 'eti');
+                        echo esc_html( __( 'Default Cover Image Placeholder', 'eti' ) );
                         ?>
                     </h3>
-                    <img class="eti_image" src="<?php echo isset($options['default_cover_image']) ? $options['default_cover_image'] : ''  ?>"/><br/>
-                    <input type="text" class="eti_image_url" name="eti_options[default_cover_image]" id="default_cover_image" value="<?php echo isset($options['default_cover_image']) ? $options['default_cover_image'] : ''  ?>" />
+                    <img class="eti_image" src="<?php echo esc_url( isset( $options['default_cover_image'] ) ? eti_sanitize_image_url( $options['default_cover_image'] ) : '' ); ?>"/><br/>
+                    <input type="text" class="eti_image_url" name="eti_options[default_cover_image]" id="default_cover_image" value="<?php echo esc_attr( isset( $options['default_cover_image'] ) ? eti_sanitize_image_url( $options['default_cover_image'] ) : '' ); ?>" />
                     <br/>
                     <button class="eti_upload_image button">
                         <?php
-                        _e('Add Default Cover Image', 'eti');
+                        echo esc_html( __( 'Add Default Cover Image', 'eti' ) );
                         ?>
                     </button>
                 </div>

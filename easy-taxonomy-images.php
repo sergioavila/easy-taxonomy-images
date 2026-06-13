@@ -10,6 +10,8 @@
   
 // Exit if accessed directly
 if ( ! defined( 'ABSPATH' ) ) exit;
+
+require_once plugin_dir_path( __FILE__ ) . 'lib/sanitize.php';
  
 if ( ! class_exists( 'EASY_TAX_IMAGES' ) ) :
 	/*
@@ -105,16 +107,18 @@ if ( ! class_exists( 'EASY_TAX_IMAGES' ) ) :
 		 *
 		 * @return void
 		 */
-		public function admin_init() {
-		
-			if( isset($_POST['option_page']) && $_POST['option_page'] == 'easy-tax-images-settings'  ) {
-			
-				if(!empty($_POST['eti_options'])) {
-				
-					update_option('eti_options',$_POST['eti_options']);
-				}
+		public function register_plugin_settings() {
+			register_setting(
+				'easy-tax-images-settings',
+				'eti_options',
+				array(
+					'sanitize_callback' => 'eti_sanitize_options',
+				)
+			);
+		}
 
-			}
+		public function admin_init() {
+			$this->register_plugin_settings();
 
 			$taxes = get_taxonomies();
 			
@@ -187,18 +191,18 @@ if ( ! class_exists( 'EASY_TAX_IMAGES' ) ) :
 		/** add featured image fields on edit tax screen**/
 		function edit_taxonomy_field_featured($taxonomy) {
 		
-			if ($this->taxonomy_image_url( $taxonomy->term_id, NULL, TRUE ) == $this->placeholder('taxonomy_featured_image') ) 
+			if ($this->taxonomy_image_url( $taxonomy->term_id, NULL, TRUE, 'taxonomy_featured_image' ) == $this->placeholder('taxonomy_featured_image') ) 
 				$image_url = "";
 			else
-				$image_url = $this->taxonomy_image_url( $taxonomy->term_id, NULL, TRUE );
+				$image_url = eti_sanitize_image_url( $this->taxonomy_image_url( $taxonomy->term_id, NULL, TRUE, 'taxonomy_featured_image' ) );
 			echo '
 			<tr class="form-field">
 				<th scope="row" valign="top">
 					<label for="taxonomy_featured_image">' . __('Featured Image', $this->text_domain) . '</label>
 				</th>
 				<td class="eti-image-wrap">
-					<img class="eti_image" src="' . $this->taxonomy_image_url( $taxonomy->term_id, 'medium', TRUE ) . '"/><br/>
-					<input type="text" class="eti_image_url" name="taxonomy_featured_image" id="taxonomy_featured_image" value="'.$image_url.'" /><br />
+					<img class="eti_image" src="' . esc_url( $this->taxonomy_image_url( $taxonomy->term_id, 'medium', TRUE, 'taxonomy_featured_image' ) ) . '"/><br/>
+					<input type="text" class="eti_image_url" name="taxonomy_featured_image" id="taxonomy_featured_image" value="' . esc_attr( $image_url ) . '" /><br />
 					<button class="eti_upload_image button button">' . __('Upload/Add image', $this->text_domain) . '</button>
 					<button class="eti_remove_image_button button">' . __('Remove image', $this->text_domain) . '</button>
 				</td>
@@ -209,18 +213,18 @@ if ( ! class_exists( 'EASY_TAX_IMAGES' ) ) :
         /** add cover featured image fields on edit tax screen**/
         function edit_taxonomy_field_cover($taxonomy) {
 
-            if ($this->taxonomy_image_url( $taxonomy->term_id, NULL, TRUE ) == $this->placeholder('taxonomy_cover_image') )
+            if ($this->taxonomy_image_url( $taxonomy->term_id, NULL, TRUE, 'taxonomy_cover_image' ) == $this->placeholder('taxonomy_cover_image') )
                 $image_url = "";
             else
-                $image_url = $this->taxonomy_image_url( $taxonomy->term_id, NULL, TRUE );
+                $image_url = eti_sanitize_image_url( $this->taxonomy_image_url( $taxonomy->term_id, NULL, TRUE, 'taxonomy_cover_image' ) );
             echo '
 			<tr class="form-field">
 				<th scope="row" valign="top">
 					<label for="taxonomy_image">' . __('Cover Image', $this->text_domain) . '</label>
 				</th>
 				<td class="eti-image-wrap">
-					<img class="eti_image eti_image" src="' . $this->taxonomy_image_url( $taxonomy->term_id, 'medium', TRUE ) . '"/><br/>
-					<input type="text" class="eti_image_url" name="taxonomy_cover_image" id="taxonomy_cover_image" value="'.$image_url.'" /><br />
+					<img class="eti_image eti_image" src="' . esc_url( $this->taxonomy_image_url( $taxonomy->term_id, 'medium', TRUE, 'taxonomy_cover_image' ) ) . '"/><br/>
+					<input type="text" class="eti_image_url" name="taxonomy_cover_image" id="taxonomy_cover_image" value="' . esc_attr( $image_url ) . '" /><br />
 					<button class="eti_upload_image button button">' . __('Upload/Add image', $this->text_domain) . '</button>
 					<button class="eti_remove_image_button button">' . __('Remove image', $this->text_domain) . '</button>
 				</td>
@@ -230,12 +234,12 @@ if ( ! class_exists( 'EASY_TAX_IMAGES' ) ) :
 		function placeholder($type='taxonomy_featured_image') {
 
             $options = get_option('eti_options');
-            $featured = isset($options['default_cover_image']) ? $options['default_cover_image'] : '';
+            $featured = isset($options['default_featured_image']) ? $options['default_featured_image'] : '';
             $cover = isset($options['default_cover_image']) ? $options['default_cover_image'] : '';
 			if($type == 'taxonomy_featured_image') {
-				return apply_filters('eti_default_taxonomy_featured_image',$featured);
+				return apply_filters('eti_default_taxonomy_featured_image', eti_sanitize_image_url( $featured ) );
 			} elseif($type == 'taxonomy_cover_image') {
-                return apply_filters('eti_default_taxonomy_featured_image',$cover);
+                return apply_filters('eti_default_taxonomy_cover_image', eti_sanitize_image_url( $cover ) );
 			}
 		}
 		
@@ -246,6 +250,9 @@ if ( ! class_exists( 'EASY_TAX_IMAGES' ) ) :
 		// get attachment ID by image url
 		function get_attachment_id_by_url($image_src) {
 			global $wpdb;
+			if ( empty( $wpdb ) ) {
+				return NULL;
+			}
 			$query = $wpdb->prepare("SELECT ID FROM $wpdb->posts WHERE guid = %s", $image_src);
 			$id = $wpdb->get_var($query);
 			return (!empty($id)) ? $id : NULL;
@@ -281,10 +288,10 @@ if ( ! class_exists( 'EASY_TAX_IMAGES' ) ) :
 		/** save taxonomy images **/
 		function save_taxonomy_image($term_id) {
 			if(isset($_POST['taxonomy_featured_image']))
-				update_option('taxonomy_featured_image_'.$term_id, $_POST['taxonomy_featured_image'], NULL);
+				update_option('taxonomy_featured_image_'.$term_id, eti_sanitize_image_url( $_POST['taxonomy_featured_image'] ), NULL);
 				
 			if(isset($_POST['taxonomy_cover_image']))
-				update_option('taxonomy_cover_image_'.$term_id, $_POST['taxonomy_cover_image'], NULL);
+				update_option('taxonomy_cover_image_'.$term_id, eti_sanitize_image_url( $_POST['taxonomy_cover_image'] ), NULL);
 		}
 		
 		/** add/update images from quick edit screen **/
@@ -446,12 +453,18 @@ if ( ! class_exists( 'EASY_TAX_IMAGES' ) ) :
 		 * @since 1.0
 		 * @return void
 		 */
-		function admin_enqueue_scripts() {
-		
+		function admin_enqueue_scripts( $hook = '' ) {
+			$allowed_hooks = array( 'toplevel_page_eti_easy_tax_images' );
+			$is_taxonomy_screen = ( strpos( (string) $hook, 'edit-tags' ) !== false || strpos( (string) $hook, 'term' ) !== false );
+
+			if ( ! in_array( $hook, $allowed_hooks, true ) && ! $is_taxonomy_screen ) {
+				return;
+			}
+
 			$js_vars = array(
 				'wp_version' 			=>	get_bloginfo('version'),
-				'featured_placeholder'	=>	$this->placeholder('taxonomy_featured_image'),
-				'cover_placeholder'		=>	$this->placeholder('taxonomy_cover_image'),
+				'featured_placeholder'	=>	esc_url( $this->placeholder('taxonomy_featured_image') ),
+				'cover_placeholder'		=>	esc_url( $this->placeholder('taxonomy_cover_image') ),
 			);
 			
 			$this->enqueue_media();
@@ -493,8 +506,8 @@ if ( ! class_exists( 'EASY_TAX_IMAGES' ) ) :
 			if ( $column == 'thumb' )
 				$columns = '<span>
 								<img 
-									src="' .$this->taxonomy_image_url($id, 'thumbnail', TRUE,'taxonomy_featured_image') . '" 
-									alt="' . __('Thumbnail', $this->text_domain) . '" 
+									src="' . esc_url( $this->taxonomy_image_url($id, 'thumbnail', TRUE,'taxonomy_featured_image') ) . '" 
+									alt="' . esc_attr( __('Thumbnail', $this->text_domain) ) . '" 
 									class="wp-post-image" 
 								/>
 							</span>';
@@ -509,8 +522,8 @@ if ( ! class_exists( 'EASY_TAX_IMAGES' ) ) :
             if ( $column == 'cover_thumb' )
                 $columns = '<span>
 								<img
-									src="' .$this->taxonomy_image_url($id, 'thumbnail', TRUE,'taxonomy_cover_image') . '"
-									alt="' . __('Thumbnail', $this->text_domain) . '"
+									src="' . esc_url( $this->taxonomy_image_url($id, 'thumbnail', TRUE,'taxonomy_cover_image') ) . '"
+									alt="' . esc_attr( __('Thumbnail', $this->text_domain) ) . '"
 									class="wp-post-image"
 								/>
 							</span>';
@@ -539,17 +552,17 @@ if ( ! class_exists( 'EASY_TAX_IMAGES' ) ) :
 					$image_attr = '';
 					if(is_array($attr)) {
 						if(!empty($attr['class']))
-							$image_attr .= ' class="'.$attr['class'].'" ';
+							$image_attr .= ' class="' . esc_attr( eti_sanitize_html_attribute( $attr['class'] ) ) . '"';
 						if(!empty($attr['alt']))
-							$image_attr .= ' alt="'.$attr['alt'].'" ';
+							$image_attr .= ' alt="' . esc_attr( $attr['alt'] ) . '"';
 						if(!empty($attr['width']))
-							$image_attr .= ' width="'.$attr['width'].'" ';
+							$image_attr .= ' width="' . esc_attr( eti_sanitize_html_attribute( $attr['width'] ) ) . '"';
 						if(!empty($attr['height']))
-							$image_attr .= ' height="'.$attr['height'].'" ';
+							$image_attr .= ' height="' . esc_attr( eti_sanitize_html_attribute( $attr['height'] ) ) . '"';
 						if(!empty($attr['title']))
-							$image_attr .= ' title="'.$attr['title'].'" ';
+							$image_attr .= ' title="' . esc_attr( eti_sanitize_html_attribute( $attr['title'] ) ) . '"';
 					}
-					$taxonomy_image = '<img src="'.$taxonomy_image_url.'" '.$image_attr.'/>';
+					$taxonomy_image = '<img src="' . esc_url( $taxonomy_image_url ) . '"' . $image_attr . '/>';
 				}
 			}
 
